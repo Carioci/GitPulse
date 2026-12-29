@@ -1,4 +1,4 @@
-from gitpulse.analyzers import dependencies, duplicates
+from gitpulse.analyzers import dependencies, duplicates, unused
 
 BODY = """
     total = 0
@@ -18,3 +18,26 @@ def test_finds_unpinned_dependency(tmp_path):
     (tmp_path / "requirements.txt").write_text("requests\nflask==3.0.0\n")
     findings = dependencies.analyze(tmp_path)
     assert [f.line for f in findings] == [1]
+
+
+ROUTES = """
+@app.get("/")
+def home():
+    return 1
+
+
+@router.post("/items")
+async def create_item():
+    return 2
+
+
+def forgotten():
+    return 3
+"""
+
+
+def test_ignores_web_routes(tmp_path):
+    (tmp_path / "api.py").write_text(ROUTES)
+    findings = unused.analyze(tmp_path)
+    assert len(findings) == 1
+    assert "forgotten" in findings[0].message

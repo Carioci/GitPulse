@@ -4,12 +4,21 @@ import vulture
 
 from ..core import Finding, iter_files
 
+# Web frameworks call these functions through the decorator, not by name.
+ROUTE_DECORATORS = [
+    f"@*.{name}" for name in (
+        "get", "post", "put", "patch", "delete", "head", "options", "trace",
+        "route", "api_route", "websocket", "websocket_route",
+        "middleware", "exception_handler", "on_event",
+    )
+]
+
 
 def analyze(root):
     files = [p for p in iter_files(root, "*.py") if parse_ok(p)]
     if not files:
         return []
-    scanner = vulture.Vulture()
+    scanner = vulture.Vulture(ignore_decorators=ROUTE_DECORATORS)
     scanner.scavenge(files)
     findings = []
     for item in scanner.get_unused_code(min_confidence=60):
