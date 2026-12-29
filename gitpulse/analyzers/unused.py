@@ -1,0 +1,28 @@
+from pathlib import Path
+
+import vulture
+
+from ..core import Finding, iter_files
+
+
+def analyze(root):
+    files = [p for p in iter_files(root, "*.py") if parse_ok(p)]
+    if not files:
+        return []
+    scanner = vulture.Vulture()
+    scanner.scavenge(files)
+    findings = []
+    for item in scanner.get_unused_code(min_confidence=60):
+        if item.typ not in ("function", "method"):
+            continue
+        name = Path(item.filename).resolve().relative_to(root.resolve()).as_posix()
+        findings.append(Finding(
+            "unused", "low", name, item.first_lineno,
+            f"'{item.name}' looks unused. Check before deleting it.",
+        ))
+    return findings
+
+
+def parse_ok(path):
+    from ..core import parse
+    return parse(path) is not None
